@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+
+  --color-finca-green: #266b3a;
+  --color-finca-greenHover: #1e542d;
+  --color-finca-purple: #b895c8;
+  --color-finca-purpleLight: #eadef0;
+
+  --color-wine-50: #fdf2f4;
+  --color-wine-100: #fce7eb;
+  --color-wine-200: #f7c5cd;
+  --color-wine-600: #9b1d2c;
+  --color-wine-700: #801522;
+  --color-wine-800: #68111b;
+  --color-wine-900: #58111a;
+  --color-wine-950: #38060d;
+}
+
+@media screen {
+  html {
+    overflow-y: scroll;
+    scrollbar-width: auto;
+    scrollbar-color: #64748b #e2e8f0;
+  }
+
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: #64748b #e2e8f0;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #e2e8f0;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #64748b;
+    border: 2px solid #e2e8f0;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+}
+
+body {
+  background-color: #f8f9fa;
+}
+
+::selection {
+  background-color: #266B3A;
+  color: #ffffff;
+}
+
+.fade-in {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+select[disabled] {
+  background-color: #f1f5f9;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background-color: #ffffff !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .print-area,
+  .print-area div {
+    overflow: visible !important;
+  }
+
+  .print-area {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  .print-area table {
+    font-size: 10px !important;
+  }
+
+  .print-area thead {
+    display: table-header-group;
+  }
+
+  .print-area tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

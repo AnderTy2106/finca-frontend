@@ -1,0 +1,26 @@
+{
+  "name": "SIGIF 314 — Finca 314",
+  "short_name": "Finca 314",
+  "description": "Sistema de Gestión de Inventario y Producción de Finca 314",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8F9FA",
+  "theme_color": "#266B3A",
+  "lang": "es-PE",
+  "icons": [
+    {
+      "src": "/logo-finca314.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo-finca314.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

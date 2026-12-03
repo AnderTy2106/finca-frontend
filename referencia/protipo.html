@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Inventario - Finca 314</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuentes Google -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            finca: {
+              green: '#266B3A',
+              greenHover: '#1e542d',
+              purple: '#B895C8',
+              purpleLight: '#eadef0'
+            },
+            wine: {
+              50: '#FDF2F4', 100: '#FCE7EB', 200: '#F7C5CD', 600: '#9B1D2C', 700: '#801522', 800: '#68111B', 900: '#58111A', 950: '#38060D',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { background-color: #F8F9FA; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F3F5; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    .fade-in { animation: fadeIn 0.3s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    
+    /* Selectores bloqueados */
+    select[disabled] { background-color: #f1f5f9; cursor: not-allowed; opacity: 0.7; }
+    
+    /* Configuración para Exportar PDF */
+    @media print {
+      body * { visibility: hidden; }
+      #view-reportes, #view-reportes * { visibility: visible; }
+      #view-reportes { position: absolute; left: 0; top: 0; width: 100%; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased font-sans min-h-screen flex flex-col selection:bg-finca-purpleLight selection:text-finca-green">
+
+  <!-- ============================================================== -->
+  <!-- PANTALLA DE LOGIN -->
+  <!-- ============================================================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center bg-slate-50 p-4 relative overflow-hidden">
+    <div class="absolute inset-0 bg-finca-purpleLight opacity-30 z-0"></div>
+    
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 space-y-6 fade-in z-10 relative">
+      <div class="text-center">
+        <div class="flex flex-col items-center justify-center gap-2 mb-6">
+          <img src="LOGO FINCA314.jpg" alt="Finca 314" class="h-24 object-contain rounded-lg">
+          <span class="text-xl font-extrabold tracking-widest text-finca-green">FINCA 314</span>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-900">Acceso al Sistema</h2>
+        <p class="text-sm text-slate-500 mt-1">Ingrese sus credenciales para continuar</p>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Usuario</label>
+          <input type="text" id="login-user" required class="w-full bg-slate-50 border border-slate-300 focus:border-finca-green focus:ring-1 focus:ring-finca-green rounded-xl px-4 py-2.5 text-sm text-slate-900 outline-none transition">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Contraseña</label>
+          <input type="password" id="login-pass" required class="w-full bg-slate-50 border border-slate-300 focus:border-finca-green focus:ring-1 focus:ring-finca-green rounded-xl px-4 py-2.5 text-sm text-slate-900 outline-none transition">
+        </div>
+        
+        <div id="login-error" class="hidden bg-rose-50 text-rose-600 text-xs p-3 rounded-lg font-medium border border-rose-100">
+          Credenciales incorrectas.
+        </div>
+
+        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-finca-green hover:bg-finca-greenHover text-white font-bold transition shadow-md">
+          Iniciar Sesión
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- APLICACIÓN PRINCIPAL (Oculta hasta el login) -->
+  <!-- ============================================================== -->
+  <div id="app-screen" class="hidden flex-1 flex flex-col min-h-screen fade-in">
+    
+    <!-- HEADER GLOBAL -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 px-6 py-3 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
+        <img src="LOGO FINCA314.jpg" alt="Logo Finca 314" class="h-10 object-contain rounded">
+        <span class="text-lg font-extrabold text-finca-green tracking-wider">FINCA 314</span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="text-right leading-tight">
+          <span class="block text-[11px] font-bold text-slate-400">Usuario</span>
+          <span id="current-user-display" class="text-sm font-bold text-slate-800">Nombre (Rol)</span>
+        </div>
+        <div class="w-10 h-10 rounded-full bg-finca-purpleLight border border-finca-purple flex items-center justify-center text-finca-green">
+          <i data-lucide="user" class="w-5 h-5"></i>
+        </div>
+        <button onclick="logout()" title="Cerrar sesión" class="ml-2 text-slate-400 hover:text-rose-600 transition">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- BANNER CONSULTOR -->
+    <div id="role-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-center text-xs text-amber-900 font-medium">
+      <span class="font-bold">⚠️ Modo Consultor</span> — Los registros de movimientos están deshabilitados.
+    </div>
+
+    <main id="views" class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+      
+      <!-- =================================================================== -->
+      <!-- PANEL DE CONTROL (DASHBOARD) -->
+      <!-- =================================================================== -->
+      <section id="view-dashboard" class="space-y-6">
+        <div class="pb-2 border-b border-slate-200">
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Panel de Control</h1>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Productos Líquidos -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-finca-purple transition flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-wine-50 text-wine-900 border border-wine-100 flex items-center justify-center">
+                  <i data-lucide="wine" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-wine-900 transition">Productos Líquidos</h3>
+              </div>
+              <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-100 flex flex-col justify-between w-full">
+                <div class="flex flex-col items-center justify-center pb-2 mb-2 border-b border-slate-200/80">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-0.5">Total en bodega</span>
+                  <span class="text-2xl font-black text-wine-900"><span id="dash-liquidos-total">42,000</span> <span class="text-sm font-medium text-slate-500">L</span></span>
+                </div>
+                <div class="flex flex-col gap-2 w-full">
+                  <div class="flex justify-between items-center text-sm border-b border-slate-100 pb-1">
+                    <span class="text-slate-500 font-medium flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-wine-900"></span>Don Reynaldo:
+                    </span>
+                    <span id="dash-liquidos-reynaldo" class="font-bold text-slate-800">26,100 L</span>
+                  </div>
+                  <div class="flex justify-between items-center text-sm">
+                    <span class="text-slate-500 font-medium flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-amber-700"></span>Edelvina:
+                    </span>
+                    <span id="dash-liquidos-edelvina" class="font-bold text-slate-800">15,900 L</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button onclick="navigateTo('liquidos')" class="mt-5 w-full py-2.5 px-3 rounded-xl bg-finca-green hover:bg-finca-greenHover text-white text-sm font-bold flex items-center justify-center gap-2 transition">
+              <span>Acceder</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Insumos Secos -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-finca-purple transition flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 border border-amber-100 flex items-center justify-center">
+                  <i data-lucide="boxes" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-amber-800 transition">Insumos Secos</h3>
+              </div>
+              <div id="dash-insumos-breakdown" class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-100 flex flex-col gap-2 w-full">
+                <!-- Se llena vía JS en updateDashboard() -->
+              </div>
+            </div>
+            <button onclick="navigateTo('insumos')" class="mt-5 w-full py-2.5 px-3 rounded-xl bg-finca-green hover:bg-finca-greenHover text-white text-sm font-bold flex items-center justify-center gap-2 transition">
+              <span>Acceder</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Alertas de Stock -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 border border-rose-100 flex items-center justify-center">
+                  <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-rose-700 transition">Alertas de Stock</h3>
+              </div>
+              <div class="mt-4 p-4 rounded-xl bg-rose-50 border border-rose-100 flex flex-col items-center justify-center text-center">
+                <span class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-1">Insumos Críticos</span>
+                <span id="dash-alertas-count" class="text-2xl font-black text-rose-700">0</span>
+              </div>
+            </div>
+            <button onclick="navigateTo('alertas')" class="mt-5 w-full py-2.5 px-3 rounded-xl bg-finca-green hover:bg-finca-greenHover text-white text-sm font-bold flex items-center justify-center gap-2 transition">
+              <span>Acceder</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Reportes -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-finca-purple transition flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center justify-center">
+                  <i data-lucide="bar-chart-big" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-indigo-700 transition">Reportes</h3>
+              </div>
+              <div class="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-100 flex flex-col items-center justify-center text-center">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-1">Movimientos registrados</span>
+                <span id="contador-reportes" class="text-2xl font-black text-indigo-900">0</span>
+              </div>
+            </div>
+            <button onclick="navigateTo('reportes')" class="mt-5 w-full py-2.5 px-3 rounded-xl bg-finca-green hover:bg-finca-greenHover text-white text-sm font-bold flex items-center justify-center gap-2 transition">
+              <span>Acceder</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PRODUCTOS LÍQUIDOS -->
+      <!-- =================================================================== -->
+      <section id="view-liquidos" class="space-y-6 hidden fade-in">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+          <div>
+            <button onclick="navigateTo('dashboard')" class="text-xs text-slate-500 hover:text-finca-green font-bold flex items-center gap-1 mb-2 transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al Inicio
+            </button>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Productos Líquidos</h1>
+          </div>
+          <!-- BOTÓN GENERAL: Permite registrar llenado o drenado eligiendo cualquier tanque -->
+          <button onclick="openModal(null, false, 'liquidos')" class="bg-finca-green hover:bg-finca-greenHover text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Registrar Nuevo Movimiento
+          </button>
+        </div>
+
+        <!-- Contenedor dinámico de Marcas y Tanques -->
+        <div id="liquidos-container" class="space-y-6">
+          <!-- Renderizado dinámicamente vía renderLiquidos() -->
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- INSUMOS SECOS -->
+      <!-- =================================================================== -->
+      <section id="view-insumos" class="space-y-6 hidden fade-in">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+          <div>
+            <button onclick="navigateTo('dashboard')" class="text-xs text-slate-500 hover:text-finca-green font-bold flex items-center gap-1 mb-2 transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al Inicio
+            </button>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Insumos Secos</h1>
+          </div>
+          <!-- BOTÓN GENERAL: Permite selección libre -->
+          <button onclick="openModal(null, false, 'insumos')" class="bg-finca-green hover:bg-finca-greenHover text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Registrar Nuevo Movimiento
+          </button>
+        </div>
+
+        <!-- Pestañas -->
+        <div class="flex gap-2 border-b border-slate-200">
+          <button onclick="setTab('envases')" id="tab-envases" class="py-2.5 px-4 text-sm font-bold text-finca-green border-b-2 border-finca-green transition">Envases</button>
+          <button onclick="setTab('obturadores')" id="tab-obturadores" class="py-2.5 px-4 text-sm font-medium text-slate-500 hover:text-slate-800 transition border-b-2 border-transparent">Obturadores</button>
+          <button onclick="setTab('cajas')" id="tab-cajas" class="py-2.5 px-4 text-sm font-medium text-slate-500 hover:text-slate-800 transition border-b-2 border-transparent">Cajas</button>
+          <button onclick="setTab('precintos')" id="tab-precintos" class="py-2.5 px-4 text-sm font-medium text-slate-500 hover:text-slate-800 transition border-b-2 border-transparent">Precintos</button>
+        </div>
+
+        <!-- Tabla -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+                <th class="py-3 px-4 font-bold uppercase">Producto</th>
+                <th class="py-3 px-4 font-bold uppercase text-right">Stock (unid)</th>
+                <th class="py-3 px-4 font-bold uppercase text-center">Estado</th>
+                <th class="py-3 px-4 font-bold uppercase text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="insumos-tbody" class="divide-y divide-slate-100">
+              <!-- Renderizado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ALERTAS DE STOCK -->
+      <!-- =================================================================== -->
+      <section id="view-alertas" class="space-y-6 hidden fade-in">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+          <div>
+            <button onclick="navigateTo('dashboard')" class="text-xs text-slate-500 hover:text-finca-green font-bold flex items-center gap-1 mb-2 transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al Inicio
+            </button>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Alertas y Umbrales Mínimos</h1>
+          </div>
+        </div>
+
+        <div id="alertas-banners" class="space-y-3">
+          <!-- Banners insertados por JS -->
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="text-lg font-bold text-slate-900 mb-4 border-b border-slate-100 pb-2">Configuración por Insumo</h3>
+          <div class="space-y-3" id="alertas-list">
+             <!-- Se renderiza por JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- REPORTES -->
+      <!-- =================================================================== -->
+      <section id="view-reportes" class="space-y-6 hidden fade-in">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200 no-print">
+          <div>
+            <button onclick="navigateTo('dashboard')" class="text-xs text-slate-500 hover:text-finca-green font-bold flex items-center gap-1 mb-2 transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al Inicio
+            </button>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Reportes de Movimientos</h1>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="exportarCSV()" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i> CSV
+            </button>
+            <button onclick="window.print()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm transition">
+              <i data-lucide="printer" class="w-4 h-4"></i> PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros de tiempo -->
+        <div class="flex gap-2 border-b border-slate-200 no-print">
+          <button onclick="setReportFilter('hoy')" id="rep-hoy" class="py-2.5 px-4 text-sm font-medium text-slate-500 hover:text-slate-800 transition border-b-2 border-transparent">Hoy</button>
+          <button onclick="setReportFilter('semestre')" id="rep-semestre" class="py-2.5 px-4 text-sm font-medium text-slate-500 hover:text-slate-800 transition border-b-2 border-transparent">Semestre</button>
+          <button onclick="setReportFilter('total')" id="rep-total" class="py-2.5 px-4 text-sm font-bold text-finca-green border-b-2 border-finca-green transition">Total</button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-area">
+          <h2 class="hidden print:block text-xl font-bold text-center py-4 border-b border-slate-200">Registro de Movimientos - FINCA 314</h2>
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+                <th class="py-3 px-4 font-bold uppercase">Fecha y Hora</th>
+                <th class="py-3 px-4 font-bold uppercase">Elemento / Insumo</th>
+                <th class="py-3 px-4 font-bold uppercase">Operación</th>
+                <th class="py-3 px-4 font-bold uppercase text-right">Cant.</th>
+                <th class="py-3 px-4 font-bold uppercase text-right">Stock Final</th>
+                <th class="py-3 px-4 font-bold uppercase">Motivo</th>
+                <th class="py-3 px-4 font-bold uppercase">Usuario</th>
+              </tr>
+            </thead>
+            <tbody id="reportes-tbody" class="divide-y divide-slate-100">
+              <!-- Renderizado dinámicamente -->
+            </tbody>
+          </table>
+          <div id="no-reports-msg" class="text-center py-6 text-slate-500 font-medium hidden">
+            Aún no hay movimientos registrados.
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL DE MOVIMIENTOS (Unificado para Insumos Secos y Productos Líquidos) -->
+  <!-- =================================================================== -->
+  <div id="movements-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 id="modal-title" class="text-lg font-bold text-slate-900">Registrar Movimiento</h2>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="movement-form" onsubmit="handleMovementSubmit(event)" class="p-5 space-y-4">
+        
+        <!-- Elemento -->
+        <div>
+          <label id="modal-item-label" class="block text-xs font-bold text-slate-700 uppercase mb-1">Elemento a registrar</label>
+          <select id="modal-item-select" onchange="updateModalCurrentStock()" class="w-full bg-slate-50 border border-slate-300 focus:border-finca-green rounded-xl px-3 py-2.5 text-sm text-slate-900 outline-none">
+            <!-- Rellenado por JS -->
+          </select>
+          <p id="modal-current-stock-hint" class="text-xs text-slate-500 mt-1 font-medium">Stock actual: --</p>
+        </div>
+
+        <!-- Tipo de Movimiento -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Tipo de Operación</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setOpType('entrada')" id="btn-op-entrada" class="py-2 px-1 text-xs font-bold rounded-lg border bg-emerald-50 border-emerald-500 text-emerald-800 transition">Entrada</button>
+            <button type="button" onclick="setOpType('salida')" id="btn-op-salida" class="py-2 px-1 text-xs font-bold rounded-lg border border-slate-200 text-slate-600 transition">Salida</button>
+            <button type="button" onclick="setOpType('ajuste')" id="btn-op-ajuste" class="py-2 px-1 text-xs font-bold rounded-lg border border-slate-200 text-slate-600 transition">Ajuste</button>
+          </div>
+        </div>
+
+        <!-- Cantidad -->
+        <div>
+          <label id="modal-qty-label" class="block text-xs font-bold text-slate-700 uppercase mb-1">Cantidad</label>
+          <input type="number" id="modal-input-qty" min="1" step="any" required class="w-full bg-white border border-slate-300 focus:border-finca-green rounded-xl px-3 py-2.5 text-sm outline-none">
+        </div>
+
+        <!-- Motivo -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Motivo</label>
+          <select id="modal-reason" class="w-full bg-white border border-slate-300 focus:border-finca-green rounded-xl px-3 py-2.5 text-sm text-slate-900 outline-none">
+            <!-- Rellenado dinámicamente según el módulo -->
+          </select>
+        </div>
+
+        <!-- Otros -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Otros</label>
+          <textarea id="modal-others" rows="2" placeholder="Observaciones adicionales (opcional)..." class="w-full bg-white border border-slate-300 focus:border-finca-green rounded-xl px-3 py-2 text-sm text-slate-800 outline-none resize-none"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" id="modal-submit-btn" class="px-4 py-2 rounded-xl bg-finca-green hover:bg-finca-greenHover text-white text-sm font-bold shadow-sm transition">Confirmar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // --- DATOS Y AUTENTICACIÓN ---
+    const users = {
+      'arturo': { pass: '123456', role: 'Administrador', name: 'Arturo' },
+      'francisco': { pass: '123654', role: 'Consultor', name: 'Francisco' },
+      'pepe': { pass: '456789', role: 'Operador', name: 'Pepe' }
+    };
+    
+    let activeUser = null;
+    let currentTab = 'envases';
+    let currentOpType = 'entrada';
+    let currentModalMode = 'insumos'; // 'insumos' | 'liquidos'
+    let reportFilter = 'total';
+    let movementsLog = []; 
+
+    // Datos iniciales de Tanques (Productos Líquidos)
+    const tanksData = [
+      { id: 101, code: 'TK-01', name: 'Tanque [TK-01]', brand: 'Don Reynaldo', variety: 'Quebranta', stock: 7500, capacity: 8000, fillDate: '12/03/2026' },
+      { id: 102, code: 'TK-02', name: 'Tanque [TK-02]', brand: 'Don Reynaldo', variety: 'Quebranta', stock: 7300, capacity: 8000, fillDate: '15/03/2026' },
+      { id: 103, code: 'TK-03', name: 'Tanque [TK-03]', brand: 'Don Reynaldo', variety: 'Italia', stock: 6800, capacity: 8000, fillDate: '22/04/2026' },
+      { id: 104, code: 'TK-04', name: 'Tanque [TK-04]', brand: 'Don Reynaldo', variety: 'Torontel', stock: 4500, capacity: 5000, fillDate: '05/05/2026' },
+      { id: 105, code: 'TK-05', name: 'Tanque [TK-05]', brand: 'Edelvina', variety: 'Quebranta', stock: 7200, capacity: 8000, fillDate: '10/01/2026' },
+      { id: 107, code: 'TK-07', name: 'Tanque [TK-07]', brand: 'Edelvina', variety: 'Italia', stock: 5500, capacity: 6000, fillDate: '18/02/2026' },
+      { id: 108, code: 'TK-08', name: 'Tanque [TK-08]', brand: 'Edelvina', variety: 'Torontel', stock: 3200, capacity: 5000, fillDate: '02/03/2026' }
+    ];
+
+    // Datos iniciales de Insumos Secos
+    const suppliesData = [
+      { id: 1, sku: 'SKU-ENV-050', name: 'Botella 500 mL', category: 'envases', stock: 1240, min: 300 },
+      { id: 2, sku: 'SKU-ENV-051', name: 'Botella 750 mL', category: 'envases', stock: 820, min: 250 },
+      { id: 3, sku: 'SKU-ENV-052', name: 'Porrón 4 L', category: 'envases', stock: 45, min: 200 },
+      { id: 4, sku: 'SKU-OBT-100', name: 'Corcho Natural', category: 'obturadores', stock: 12500, min: 2000 },
+      { id: 5, sku: 'SKU-OBT-101', name: 'Tapa Rosca Aluminio', category: 'obturadores', stock: 6200, min: 1500 },
+      { id: 6, sku: 'SKU-CAJ-200', name: 'Caja Corrugada x 12', category: 'cajas', stock: 950, min: 200 },
+      { id: 7, sku: 'SKU-PRE-300', name: 'Precinto Termoencogible', category: 'precintos', stock: 17555, min: 3000 }
+    ];
+
+    // --- FUNCIONES DE LOGIN ---
+    function handleLogin(e) {
+      e.preventDefault();
+      const userVal = document.getElementById('login-user').value.trim().toLowerCase();
+      const passVal = document.getElementById('login-pass').value;
+      const errorMsg = document.getElementById('login-error');
+
+      if (users[userVal] && users[userVal].pass === passVal) {
+        activeUser = users[userVal];
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        document.getElementById('current-user-display').textContent = `${activeUser.name} (${activeUser.role})`;
+        
+        const banner = document.getElementById('role-banner');
+        if (activeUser.role === 'Consultor') banner.classList.remove('hidden');
+        else banner.classList.add('hidden');
+
+        navigateTo('dashboard');
+        lucide.createIcons();
+      } else {
+        errorMsg.classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      activeUser = null;
+      document.getElementById('login-form').reset();
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    // --- NAVEGACIÓN ---
+    function navigateTo(viewId) {
+      const views = ['dashboard', 'liquidos', 'insumos', 'alertas', 'reportes'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.add('hidden');
+      });
+      document.getElementById(`view-${viewId}`).classList.remove('hidden');
+      window.scrollTo(0, 0);
+
+      // Actualizar cada vista al entrar
+      if (viewId === 'dashboard') updateDashboard();
+      if (viewId === 'liquidos') renderLiquidos();
+      if (viewId === 'insumos') renderTable();
+      if (viewId === 'alertas') renderAlerts();
+      if (viewId === 'reportes') renderReportes();
+    }
+
+    // --- FUNCIONES DEL DASHBOARD ---
+    function updateDashboard() {
+      // Totales de Productos Líquidos
+      const totalReynaldo = tanksData.filter(t => t.brand === 'Don Reynaldo').reduce((sum, t) => sum + t.stock, 0);
+      const totalEdelvina = tanksData.filter(t => t.brand === 'Edelvina').reduce((sum, t) => sum + t.stock, 0);
+      const totalLiquidos = totalReynaldo + totalEdelvina;
+
+      document.getElementById('dash-liquidos-total').textContent = totalLiquidos.toLocaleString();
+      document.getElementById('dash-liquidos-reynaldo').textContent = `${totalReynaldo.toLocaleString()} L`;
+      document.getElementById('dash-liquidos-edelvina').textContent = `${totalEdelvina.toLocaleString()} L`;
+
+      // Desglose de Insumos Secos
+      const envases = suppliesData.filter(s => s.category === 'envases').reduce((sum, s) => sum + s.stock, 0);
+      const obturadores = suppliesData.filter(s => s.category === 'obturadores').reduce((sum, s) => sum + s.stock, 0);
+      const cajas = suppliesData.filter(s => s.category === 'cajas').reduce((sum, s) => sum + s.stock, 0);
+      const precintos = suppliesData.filter(s => s.category === 'precintos').reduce((sum, s) => sum + s.stock, 0);
+
+      document.getElementById('dash-insumos-breakdown').innerHTML = `
+        <div class="flex justify-between items-center text-sm border-b border-slate-100 pb-1">
+          <span class="text-slate-500 font-medium">Total Envases:</span> <span class="font-bold text-slate-800">${envases.toLocaleString()} unid.</span>
+        </div>
+        <div class="flex justify-between items-center text-sm border-b border-slate-100 pb-1">
+          <span class="text-slate-500 font-medium">Total Obturadores:</span> <span class="font-bold text-slate-800">${obturadores.toLocaleString()} unid.</span>
+        </div>
+        <div class="flex justify-between items-center text-sm border-b border-slate-100 pb-1">
+          <span class="text-slate-500 font-medium">Total Cajas:</span> <span class="font-bold text-slate-800">${cajas.toLocaleString()} unid.</span>
+        </div>
+        <div class="flex justify-between items-center text-sm">
+          <span class="text-slate-500 font-medium">Total Precintos:</span> <span class="font-bold text-slate-800">${precintos.toLocaleString()} unid.</span>
+        </div>
+      `;
+
+      // Contador Alertas Críticas
+      const criticalCount = suppliesData.filter(s => s.stock <= s.min).length;
+      const alertElem = document.getElementById('dash-alertas-count');
+      alertElem.textContent = criticalCount;
+      if(criticalCount > 0) alertElem.className = "text-2xl font-black text-rose-700";
+      else alertElem.className = "text-2xl font-black text-emerald-700";
+
+      // Contador de Reportes
+      document.getElementById('contador-reportes').textContent = movementsLog.length;
+    }
+
+    // --- PRODUCTOS LÍQUIDOS (TANQUES) ---
+    function renderLiquidos() {
+      const container = document.getElementById('liquidos-container');
+      const brands = [
+        { name: 'Don Reynaldo', dotClass: 'bg-wine-900', textClass: 'text-wine-900', barClass: 'bg-wine-900' },
+        { name: 'Edelvina', dotClass: 'bg-amber-700', textClass: 'text-amber-900', barClass: 'bg-amber-700' }
+      ];
+      const varieties = ['Quebranta', 'Italia', 'Torontel'];
+
+      container.innerHTML = brands.map(brand => {
+        const varietiesHTML = varieties.map(variety => {
+          const tanks = tanksData.filter(t => t.brand === brand.name && t.variety === variety);
+          const tanksCards = tanks.map(tank => {
+            const pct = Math.min(100, Math.max(0, ((tank.stock / tank.capacity) * 100).toFixed(1)));
+            return `
+              <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+                <div class="flex justify-between text-xs font-bold">
+                  <span>${tank.name}</span>
+                  <span class="${brand.textClass}">${tank.stock.toLocaleString()} L <span class="text-[10px] text-slate-400 font-normal">/ ${tank.capacity.toLocaleString()} L</span></span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-1.5">
+                  <div class="${brand.barClass} h-1.5 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  <span class="text-[11px] text-slate-500 font-medium">Fecha de llenado: ${tank.fillDate}</span>
+                  <button onclick="openModal(${tank.id}, true, 'liquidos')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-finca-green hover:text-white text-[11px] font-bold transition">
+                    Registrar Movimiento
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+              <span class="text-sm font-bold text-slate-900 block">${variety}</span>
+              <div class="space-y-2 pt-1">
+                ${tanksCards}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-3">
+                <span class="w-3 h-3 rounded-full ${brand.dotClass}"></span>
+                <h2 class="text-lg font-bold text-slate-900">${brand.name}</h2>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${varietiesHTML}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // --- INSUMOS Y TABLA ---
+    function setTab(category) {
+      currentTab = category;
+      const tabs = ['envases', 'obturadores', 'cajas', 'precintos'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === category) {
+          btn.className = "py-2.5 px-4 text-sm font-bold text-finca-green border-b-2 border-finca-green transition";
+        } else {
+          btn.className = "py-2.5 px-4 text-sm font-medium text-slate-500 hover:text-slate-800 transition border-b-2 border-transparent";
+        }
+      });
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('insumos-tbody');
+      const filtered = suppliesData.filter(s => s.category === currentTab);
+      
+      tbody.innerHTML = filtered.map(item => {
+        const isCritical = item.stock <= item.min;
+        return `
+          <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+            <td class="py-3 px-4 font-bold text-slate-900">
+              ${item.name}
+              <div class="text-xs text-slate-400 font-normal mt-0.5">${item.sku}</div>
+            </td>
+            <td class="py-3 px-4 text-right font-medium ${isCritical ? 'text-rose-600' : 'text-slate-700'}">
+              ${item.stock.toLocaleString()}
+            </td>
+            <td class="py-3 px-4 text-center">
+              <span class="inline-flex px-2 py-0.5 rounded text-xs font-semibold ${isCritical ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">
+                ${isCritical ? 'Bajo' : 'Normal'}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="openModal(${item.id}, true, 'insumos')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-finca-green hover:text-white text-xs font-bold transition">
+                Registrar Movimiento
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // --- MÓDULO ALERTAS ---
+    function renderAlerts() {
+      const bannersContainer = document.getElementById('alertas-banners');
+      const listContainer = document.getElementById('alertas-list');
+      
+      let bannersHTML = '';
+      let listHTML = '';
+
+      suppliesData.forEach(item => {
+        const isCritical = item.stock <= item.min;
+
+        if (isCritical) {
+          bannersHTML += `
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-start gap-3">
+              <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 mt-0.5"></i>
+              <div>
+                <h3 class="font-bold text-rose-900 text-sm">Alerta Crítica: Stock Bajo</h3>
+                <p class="text-xs text-rose-800 mt-1">El insumo <strong>${item.name}</strong> tiene <strong>${item.stock} unid.</strong> (por debajo o igual al umbral de ${item.min}). Reposición recomendada.</p>
+              </div>
+            </div>
+          `;
+        }
+
+        listHTML += `
+          <div class="flex items-center justify-between p-4 rounded-xl border transition ${isCritical ? 'bg-rose-50/40 border-rose-200' : 'bg-slate-50 border-slate-200'}">
+            <div>
+              <div class="font-bold text-slate-900 text-sm">${item.name} <span class="text-xs text-slate-400 font-normal ml-2">${item.sku}</span></div>
+              <div class="text-xs text-slate-500 mt-1">Stock Actual: <span class="font-bold text-slate-700">${item.stock.toLocaleString()} unid.</span></div>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="flex flex-col items-end gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Umbral Mínimo</label>
+                <input type="number" min="0" value="${item.min}" onchange="updateMinStock(${item.id}, this.value)" class="w-24 px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold text-center outline-none focus:border-finca-green transition shadow-sm">
+              </div>
+              <div class="w-20 text-center mt-4">
+                ${isCritical ? '<span class="text-xs font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-1 rounded">CRÍTICO</span>' : '<span class="text-xs font-bold text-emerald-700 bg-emerald-100 border border-emerald-200 px-2 py-1 rounded">ÓPTIMO</span>'}
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      if(bannersHTML === '') {
+        bannersHTML = `
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3">
+            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600"></i>
+            <span class="font-bold text-emerald-900 text-sm">Todos los insumos se encuentran por encima de su umbral mínimo de seguridad.</span>
+          </div>
+        `;
+      }
+
+      bannersContainer.innerHTML = bannersHTML;
+      listContainer.innerHTML = listHTML;
+      lucide.createIcons();
+    }
+
+    function updateMinStock(id, newMin) {
+      const item = suppliesData.find(s => s.id === id);
+      if (item) {
+        item.min = parseInt(newMin) || 0;
+        renderAlerts();
+        updateDashboard();
+        renderTable(); 
+      }
+    }
+
+    // --- LÓGICA DEL MODAL (SOPORTA INSUMOS Y PRODUCTOS LÍQUIDOS) ---
+    function openModal(preselectId, isLocked, mode = 'insumos') {
+      if (activeUser?.role === 'Consultor') {
+        alert("Acción denegada: Su rol de Consultor solo permite visualizar información.");
+        return;
+      }
+
+      currentModalMode = mode;
+      const select = document.getElementById('modal-item-select');
+      const reasonSelect = document.getElementById('modal-reason');
+      const bEnt = document.getElementById('btn-op-entrada');
+      const bSal = document.getElementById('btn-op-salida');
+      const itemLabel = document.getElementById('modal-item-label');
+
+      if (mode === 'liquidos') {
+        itemLabel.textContent = 'Tanque a registrar';
+        select.innerHTML = tanksData.map(t => `<option value="${t.id}">${t.name} - ${t.brand} (${t.variety})</option>`).join('');
+        bEnt.textContent = 'Llenado';
+        bSal.textContent = 'Drenado';
+        reasonSelect.innerHTML = `
+          <option value="Producción / Destilación">Producción / Destilación</option>
+          <option value="Producción / Envasado">Producción / Envasado</option>
+          <option value="Trasiego entre tanques">Trasiego entre tanques</option>
+          <option value="Merma / Evaporación">Merma / Evaporación</option>
+          <option value="Control de Calidad / Auditoría">Control de Calidad / Auditoría</option>
+        `;
+      } else {
+        itemLabel.textContent = 'Elemento a registrar';
+        select.innerHTML = suppliesData.map(s => `<option value="${s.id}">${s.name} (${s.sku})</option>`).join('');
+        bEnt.textContent = 'Entrada';
+        bSal.textContent = 'Salida';
+        reasonSelect.innerHTML = `
+          <option value="Compra / Recepción">Compra / Recepción</option>
+          <option value="Uso en Producción">Uso en Producción</option>
+          <option value="Merma / Rotura">Merma / Rotura</option>
+          <option value="Auditoría Física">Auditoría Física</option>
+        `;
+      }
+      
+      if (preselectId) select.value = preselectId;
+      select.disabled = isLocked;
+
+      updateModalCurrentStock();
+      setOpType('entrada');
+      document.getElementById('modal-input-qty').value = '';
+      document.getElementById('modal-others').value = '';
+      
+      document.getElementById('movements-modal').classList.remove('hidden');
+      document.getElementById('movements-modal').classList.add('flex');
+    }
+
+    function updateModalCurrentStock() {
+      const selectVal = parseInt(document.getElementById('modal-item-select').value);
+      const hint = document.getElementById('modal-current-stock-hint');
+
+      if (currentModalMode === 'liquidos') {
+        const tank = tanksData.find(t => t.id === selectVal);
+        if (tank) {
+          const disponible = Math.max(0, tank.capacity - tank.stock);
+          hint.textContent = `Volumen actual: ${tank.stock.toLocaleString()} L / Capacidad máx.: ${tank.capacity.toLocaleString()} L (Disponible: ${disponible.toLocaleString()} L)`;
+        }
+      } else {
+        const item = suppliesData.find(s => s.id === selectVal);
+        if (item) {
+          hint.textContent = `Stock actual: ${item.stock.toLocaleString()} unidades`;
+        }
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('movements-modal').classList.add('hidden');
+      document.getElementById('movements-modal').classList.remove('flex');
+    }
+
+    function setOpType(type) {
+      currentOpType = type;
+      const bEnt = document.getElementById('btn-op-entrada');
+      const bSal = document.getElementById('btn-op-salida');
+      const bAju = document.getElementById('btn-op-ajuste');
+      const label = document.getElementById('modal-qty-label');
+      const reasonSelect = document.getElementById('modal-reason');
+
+      const def = "py-2 px-1 text-xs font-bold rounded-lg border border-slate-200 text-slate-600 transition";
+      bEnt.className = def; bSal.className = def; bAju.className = def;
+
+      const unitSuffix = currentModalMode === 'liquidos' ? ' (Litros)' : '';
+
+      if (type === 'entrada') {
+        bEnt.className = "py-2 px-1 text-xs font-bold rounded-lg border bg-emerald-50 border-emerald-500 text-emerald-800 transition";
+        label.textContent = currentModalMode === 'liquidos' ? `Volumen a Llenar (+)${unitSuffix}` : `Cantidad a Añadir (+)`;
+        if (currentModalMode === 'liquidos') reasonSelect.value = 'Producción / Destilación';
+      } else if (type === 'salida') {
+        bSal.className = "py-2 px-1 text-xs font-bold rounded-lg border bg-rose-50 border-rose-500 text-rose-800 transition";
+        label.textContent = currentModalMode === 'liquidos' ? `Volumen a Drenar (-)${unitSuffix}` : `Cantidad a Reducir (-)`;
+        if (currentModalMode === 'liquidos') reasonSelect.value = 'Producción / Envasado';
+      } else {
+        bAju.className = "py-2 px-1 text-xs font-bold rounded-lg border bg-amber-50 border-amber-500 text-amber-800 transition";
+        label.textContent = currentModalMode === 'liquidos' ? `Nuevo Volumen Total (=)${unitSuffix}` : `Nuevo Conteo Total (=)`;
+        if (currentModalMode === 'liquidos') reasonSelect.value = 'Control de Calidad / Auditoría';
+      }
+    }
+
+    function handleMovementSubmit(e) {
+      e.preventDefault();
+      const id = parseInt(document.getElementById('modal-item-select').value);
+      const qty = parseFloat(document.getElementById('modal-input-qty').value);
+      const reason = document.getElementById('modal-reason').value;
+
+      if (isNaN(qty) || qty < 0) return;
+
+      if (currentModalMode === 'liquidos') {
+        const tank = tanksData.find(t => t.id === id);
+        if (!tank) return;
+
+        if (currentOpType === 'entrada') {
+          if (tank.stock + qty > tank.capacity) {
+            alert(`El volumen ingresado supera la capacidad máxima del ${tank.name} (${tank.capacity.toLocaleString()} L). Capacidad disponible: ${(tank.capacity - tank.stock).toLocaleString()} L.`);
+            return;
+          }
+          tank.stock += qty;
+          tank.fillDate = new Date().toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        } else if (currentOpType === 'salida') {
+          if (qty > tank.stock) {
+            alert(`No se puede drenar más volumen del disponible en el ${tank.name} (${tank.stock.toLocaleString()} L).`);
+            return;
+          }
+          tank.stock = Math.max(0, tank.stock - qty);
+        } else {
+          if (qty > tank.capacity) {
+            alert(`El ajuste no puede superar la capacidad máxima del ${tank.name} (${tank.capacity.toLocaleString()} L).`);
+            return;
+          }
+          tank.stock = qty;
+        }
+
+        const opLabel = currentOpType === 'entrada' ? 'LLENADO' : (currentOpType === 'salida' ? 'DRENADO' : 'AJUSTE');
+
+        movementsLog.push({
+          date: new Date(),
+          itemName: `${tank.name} - ${tank.brand} (${tank.variety})`,
+          sku: tank.code,
+          type: opLabel,
+          qty: `${qty.toLocaleString()} L`,
+          finalStock: `${tank.stock.toLocaleString()} L`,
+          reason: reason,
+          user: activeUser.name
+        });
+
+        renderLiquidos();
+        updateDashboard();
+        closeModal();
+      } else {
+        const item = suppliesData.find(s => s.id === id);
+        if (!item) return;
+
+        if (currentOpType === 'entrada') item.stock += qty;
+        else if (currentOpType === 'salida') {
+          if (qty > item.stock) {
+            alert(`No hay suficiente stock disponible (${item.stock.toLocaleString()} unid.).`);
+            return;
+          }
+          item.stock = Math.max(0, item.stock - qty);
+        } else {
+          item.stock = qty;
+        }
+
+        movementsLog.push({
+          date: new Date(),
+          itemName: item.name,
+          sku: item.sku,
+          type: currentOpType.toUpperCase(),
+          qty: `${qty.toLocaleString()} unid.`,
+          finalStock: `${item.stock.toLocaleString()} unid.`,
+          reason: reason,
+          user: activeUser.name
+        });
+
+        renderTable();
+        updateDashboard();
+        renderAlerts(); 
+        closeModal();
+      }
+    }
+
+    // --- LÓGICA DE REPORTES ---
+    function setReportFilter(f) {
+      reportFilter = f;
+      ['hoy', 'semestre', 'total'].forEach(t => {
+        const btn = document.getElementById(`rep-${t}`);
+        if (t === f) btn.className = "py-2.5 px-4 text-sm font-bold text-finca-green border-b-2 border-finca-green transition";
+        else btn.className = "py-2.5 px-4 text-sm font-medium text-slate-500 hover:text-slate-800 transition border-b-2 border-transparent";
+      });
+      renderReportes();
+    }
+
+    function renderReportes() {
+      const tbody = document.getElementById('reportes-tbody');
+      const msg = document.getElementById('no-reports-msg');
+      const now = new Date();
+      let filtered = movementsLog;
+
+      if (reportFilter === 'hoy') {
+        filtered = movementsLog.filter(m => m.date.toDateString() === now.toDateString());
+      } else if (reportFilter === 'semestre') {
+        const sixMonthsAgo = new Date();
+        sixMonthsAgo.setMonth(now.getMonth() - 6);
+        filtered = movementsLog.filter(m => m.date >= sixMonthsAgo);
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        msg.classList.remove('hidden');
+      } else {
+        msg.classList.add('hidden');
+        tbody.innerHTML = [...filtered].reverse().map(m => {
+          let typeColor = 'text-slate-700';
+          if(m.type === 'ENTRADA' || m.type === 'LLENADO') typeColor = 'text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100';
+          if(m.type === 'SALIDA' || m.type === 'DRENADO') typeColor = 'text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-100';
+          if(m.type === 'AJUSTE') typeColor = 'text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-100';
+          
+          return `
+            <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+              <td class="py-3 px-4 font-medium text-slate-700 text-xs">${m.date.toLocaleString()}</td>
+              <td class="py-3 px-4 font-bold text-slate-900">
+                ${m.itemName}
+                <div class="text-[10px] text-slate-400 font-normal mt-0.5">${m.sku}</div>
+              </td>
+              <td class="py-3 px-4 font-bold text-xs"><span class="${typeColor}">${m.type}</span></td>
+              <td class="py-3 px-4 text-right font-bold text-slate-800">${m.qty}</td>
+              <td class="py-3 px-4 text-right text-slate-600">${m.finalStock}</td>
+              <td class="py-3 px-4 text-xs text-slate-600">${m.reason || '-'}</td>
+              <td class="py-3 px-4 text-xs text-slate-500">${m.user}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function exportarCSV() {
+      if (movementsLog.length === 0) { alert("No hay datos para exportar"); return; }
+      let csv = "Fecha,Codigo,Elemento,Operacion,Cantidad,StockFinal,Motivo,Usuario\n";
+      movementsLog.forEach(m => {
+        csv += `"${m.date.toLocaleString()}","${m.sku}","${m.itemName}","${m.type}","${m.qty}","${m.finalStock}","${m.reason || ''}","${m.user}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "Reporte_Movimientos_Finca314.csv";
+      link.click();
+    }
+
+    // Inicializar íconos al cargar
+    window.onload = function() {
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
